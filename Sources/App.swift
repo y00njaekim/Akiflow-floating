@@ -214,13 +214,15 @@ struct Dashboard: View {
                 HStack(spacing: 6) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(task.title).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary)
-                            .fixedSize(horizontal: false, vertical: true)
                         let tags = QuickTag.allCases.filter(task.has)
                         if !tags.isEmpty {
                             Text(tags.map(\.rawValue).joined(separator: " · "))
                                 .font(.caption2).foregroundStyle(Color.accentColor)
                         }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     if let time = task.schedule {
                         Text(time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             .fixedSize()
@@ -228,6 +230,7 @@ struct Dashboard: View {
                 }.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .help(task.title)
             .accessibilityLabel("Open notes for \(task.title)")
             if manage {
                 Toggle("Show \(task.title)", isOn: Binding(get: { !model.hidden.contains(task.id) }, set: { model.show(task, $0) }))

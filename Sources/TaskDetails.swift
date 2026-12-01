@@ -103,7 +103,7 @@ struct TaskNotesView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Task Notes").font(.caption).foregroundStyle(.secondary)
-            Text(task.title).font(.headline).lineLimit(3)
+            Text(task.title).font(.headline).lineLimit(1).truncationMode(.tail).help(task.title)
             TextEditor(text: $draft)
                 .font(.body)
                 .focused($editing)
