@@ -8,6 +8,13 @@ struct Todo: Identifiable, Decodable {
     let datetime: String?
     let duration: Int?
     var done: Bool
+    var description: String? = nil
+    var tags: [TaskTag]? = nil
+    var tags_ids: [String]? = nil
+
+    func has(_ tag: QuickTag) -> Bool {
+        tags?.contains { tag.matches($0.name) } == true
+    }
 
     var schedule: String? {
         guard let datetime else { return nil }
@@ -40,6 +47,7 @@ struct Todo: Identifiable, Decodable {
     @Published var problem: String?
     @Published var loaded = false
     @Published var hidden = Set<String>()
+    @Published private(set) var focused = Set<String>()
     @Published var day = ""
     private var savedOrder: [String] = []
     let dragSession = UUID().uuidString
@@ -54,6 +62,20 @@ struct Todo: Identifiable, Decodable {
         let defaults = UserDefaults.standard
         hidden = defaults.string(forKey: "hiddenDay") == today ? Set(defaults.stringArray(forKey: "hiddenTasks") ?? []) : []
         savedOrder = defaults.dictionary(forKey: "taskOrder")?[today] as? [String] ?? []
+        focused = Set(defaults.dictionary(forKey: "focusTasks")?[today] as? [String] ?? [])
+    }
+
+    func setFocus(_ task: Todo, _ enabled: Bool) {
+        guard day == Todo.today(), tasks.contains(where: { $0.id == task.id && !$0.done }) else { return }
+        if enabled { focused.insert(task.id) } else { focused.remove(task.id) }
+        UserDefaults.standard.set([day: Array(focused)], forKey: "focusTasks")
+    }
+
+    func draggedTask(_ payload: String) -> Todo? {
+        let prefix = "\(dragSession)/\(day)/"
+        guard day == Todo.today(), payload.hasPrefix(prefix) else { return nil }
+        let id = String(payload.dropFirst(prefix.count))
+        return tasks.first { $0.id == id }
     }
 
     func ordered(_ incoming: [Todo]) -> [Todo] {
@@ -63,12 +85,14 @@ struct Todo: Identifiable, Decodable {
     }
 
     func move(_ payload: String, to target: Todo) -> Bool {
-        let prefix = "\(dragSession)/\(day)/"
-        guard day == Todo.today(), payload.hasPrefix(prefix),
-              let from = tasks.firstIndex(where: { $0.id == String(payload.dropFirst(prefix.count)) }),
+        guard let source = draggedTask(payload),
+              let from = tasks.firstIndex(where: { $0.id == source.id }),
               let to = tasks.firstIndex(where: { $0.id == target.id }),
               from != to, tasks[from].done == tasks[to].done else { return false }
         var reordered = tasks
+        if !source.done && focused.contains(source.id) != focused.contains(target.id) {
+            setFocus(source, focused.contains(target.id))
+        }
         let moved = reordered.remove(at: from)
         reordered.insert(moved, at: to)
         tasks = reordered
@@ -82,6 +106,36 @@ struct Todo: Identifiable, Decodable {
         if value { hidden.remove(task.id) } else { hidden.insert(task.id) }
         UserDefaults.standard.set(Array(hidden), forKey: "hiddenTasks")
         UserDefaults.standard.set(day, forKey: "hiddenDay")
+    }
+
+    func refreshNote(_ id: String) async throws {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        let updated = try await TaskEdits(call: api.tool).readTask(id)
+        if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].description = updated.description }
+    }
+
+    func saveNote(_ id: String, original: String, draft: String) async throws {
+        guard !busy else { throw AppError("A sync is in progress. Try saving again in a moment.") }
+        busy = true
+        defer { busy = false }
+        let updated = try await TaskEdits(call: api.tool).saveNote(id: id, original: original, draft: draft)
+        if let index = tasks.firstIndex(where: { $0.id == id }) { tasks[index].description = updated.description }
+    }
+
+    func setTag(_ tag: QuickTag, on task: Todo, enabled: Bool) async {
+        guard !busy else { problem = "A sync is in progress. Try the tag again in a moment."; return }
+        busy = true
+        defer { busy = false }
+        problem = nil
+        do {
+            let updated = try await TaskEdits(call: api.tool).setTag(tag, on: task.id, enabled: enabled)
+            if let index = tasks.firstIndex(where: { $0.id == task.id }) {
+                tasks[index].tags = updated.tags
+                tasks[index].tags_ids = updated.tags_ids
+            }
+        } catch { problem = error.localizedDescription }
     }
 
     func sync(login: Bool = false, complete: Todo? = nil) async {
@@ -102,6 +156,11 @@ struct Todo: Identifiable, Decodable {
             alignDay()
             guard day == target else { return }
             tasks = ordered(try Todo.decode(result, on: target))
+            let activeFocus = focused.intersection(tasks.filter { !$0.done }.map(\.id))
+            if activeFocus != focused {
+                focused = activeFocus
+                UserDefaults.standard.set([day: Array(focused)], forKey: "focusTasks")
+            }
             loaded = true
         } catch let error as AppError {
             problem = error.message
@@ -133,6 +192,8 @@ struct Dashboard: View {
     @State private var contentBounds = CGRect.zero
     @State private var dropTarget: String?
     @State private var hoveredTask: String?
+    @State private var noteTask: Todo?
+    @State private var focusDrop = false
 
     func row(_ task: Todo) -> some View {
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -149,13 +210,25 @@ struct Dashboard: View {
                 .disabled(task.done || model.busy)
                 .accessibilityLabel(task.done ? "Completed" : "Mark \(task.title) as complete")
             }
-            Text(task.title).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if let time = task.schedule {
-                Text(time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                    .fixedSize()
+            Button { noteTask = task } label: {
+                HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.title).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        let tags = QuickTag.allCases.filter(task.has)
+                        if !tags.isEmpty {
+                            Text(tags.map(\.rawValue).joined(separator: " · "))
+                                .font(.caption2).foregroundStyle(Color.accentColor)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    if let time = task.schedule {
+                        Text(time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            .fixedSize()
+                    }
+                }.contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open notes for \(task.title)")
             if manage {
                 Toggle("Show \(task.title)", isOn: Binding(get: { !model.hidden.contains(task.id) }, set: { model.show(task, $0) }))
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
@@ -172,6 +245,22 @@ struct Dashboard: View {
                 .allowsHitTesting(false)
         }
         .contentShape(Rectangle())
+        .contextMenu {
+            if !task.done {
+                Button(model.focused.contains(task.id) ? "Remove from Focus" : "Add to Focus") {
+                    model.setFocus(task, !model.focused.contains(task.id))
+                }
+                Divider()
+            }
+            ForEach(QuickTag.allCases, id: \.self) { tag in
+                Button {
+                    let enabled = !task.has(tag)
+                    Task { await model.setTag(tag, on: task, enabled: enabled) }
+                } label: {
+                    Label(tag.rawValue, systemImage: task.has(tag) ? "checkmark" : "tag")
+                }.disabled(model.busy)
+            }
+        }
         .onHover { inside in
             if inside { hoveredTask = task.id }
             else if hoveredTask == task.id { hoveredTask = nil }
@@ -220,7 +309,27 @@ struct Dashboard: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 5) {
                         let items = manage ? model.tasks : model.visible
-                        ForEach(items.filter { !$0.done }) { row($0) }
+                        let focus = items.filter { !$0.done && model.focused.contains($0.id) }
+                        let remaining = items.filter { !$0.done && !model.focused.contains($0.id) }
+                        Label("Focus", systemImage: "scope").font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 4)
+                        if focus.isEmpty {
+                            Text("Drop a task here to focus").font(.caption).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity).padding(.vertical, 8)
+                                .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                                .overlay { if focusDrop { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor) } }
+                                .dropDestination(for: String.self) { items, _ in
+                                    guard let payload = items.first, let task = model.draggedTask(payload), !task.done else { return false }
+                                    model.setFocus(task, true)
+                                    return true
+                                } isTargeted: { focusDrop = $0 }
+                        }
+                        ForEach(focus) { row($0) }
+                        if !remaining.isEmpty {
+                            Text("Tasks").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 4)
+                            ForEach(remaining) { row($0) }
+                        }
                         let completed = items.filter(\.done)
                         if !completed.isEmpty {
                             DisclosureGroup(isExpanded: $expanded) {
@@ -265,6 +374,9 @@ struct Dashboard: View {
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background { PanelMaterial().ignoresSafeArea() }
+        .sheet(item: $noteTask) { task in
+            TaskNotesView(model: model, task: task)
+        }
     }
 }
 
