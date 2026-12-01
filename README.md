@@ -2,9 +2,7 @@
 
 A floating macOS panel for the tasks you've planned in Akiflow today. Keep the full list alongside your work, or shrink the panel to just the tasks in **Focus**. It stays in view across desktops and full-screen apps.
 
-| Today | Focus only |
-| --- | --- |
-| <img src="docs/images/today.png" width="350" alt="Full panel showing Focus, Tasks, and Completed, with a minus button in the header."> | <img src="docs/images/focus-only.png" width="350" alt="The same panel collapsed to two Focus tasks, with a plus button to restore the full list."> |
+<img src="docs/images/panel-modes.png" width="840" alt="Full Today panel on the left with Focus, Tasks, and Completed. On the right, the same panel is collapsed to its two focused tasks.">
 
 Drag a task into **Focus** or right-click it and choose **Add to Focus**. Click **⊖** in the Today header to show only those tasks. Click **⊕** to bring back the full list at its previous height. To move a task out of Focus, right-click it and choose **Remove from Focus**.
 
@@ -30,7 +28,7 @@ Click **Connect to Akiflow** and finish signing in through your browser. The app
 | Reorder tasks | Drag a task onto another task in the same section. Timed tasks initially appear in start-time order, with the time and duration on the right. Date-only tasks follow. |
 | Complete a task | Click the circle beside its title. It moves to **Completed**, where you can still see what you finished today. |
 
-<img src="docs/images/task-notes.png" width="340" alt="Task Notes for Review the empty state, with a reminder to check the narrow window when the review comes back.">
+<img src="docs/images/task-notes.png" width="540" alt="Task Notes open over the Today panel, with a reminder to check the narrow window when the review comes back.">
 
 ### Visibility and sync
 
