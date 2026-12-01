@@ -278,10 +278,12 @@ struct Dashboard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: manage ? "slider.horizontal.3" : "calendar")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
-                    .accessibilityHidden(true)
+                if manage {
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Color.accentColor)
+                        .accessibilityHidden(true)
+                }
                 Text(manage ? "Task Visibility" : "Today")
                     .font(.headline)
                 Spacer()
@@ -298,6 +300,8 @@ struct Dashboard: View {
             }
             .frame(minHeight: 24)
             .padding(.horizontal, 3)
+            // The native hover-close button occupies the leading end of this row.
+            .padding(.leading, manage ? 0 : 18)
             Divider()
             if let problem = model.problem { Text(problem).font(.caption).foregroundStyle(.secondary) }
             if model.api.credential == nil {
@@ -371,8 +375,10 @@ struct Dashboard: View {
                 }
             }
         }
-        .padding(12)
+        .padding([.horizontal, .bottom], 12)
+        .padding(.top, manage ? 12 : 3)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .ignoresSafeArea(.container, edges: manage ? [] : .top)
         .background { PanelMaterial().ignoresSafeArea() }
         .sheet(item: $noteTask) { task in
             TaskNotesView(model: model, task: task)
