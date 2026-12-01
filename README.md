@@ -1,8 +1,12 @@
 # Akiflow Floating
 
-A floating macOS panel for the tasks you've planned in Akiflow today. Keep the tasks you're working on in **Focus**, mark I/O-bound tasks, and leave yourself a note before switching context. The panel stays in view across desktops and full-screen apps.
+A floating macOS panel for the tasks you've planned in Akiflow today. Keep the full list alongside your work, or shrink the panel to just the tasks in **Focus**. It stays in view across desktops and full-screen apps.
 
-<img src="docs/images/today.png" width="350" alt="Today panel with two tasks in Focus, one tagged I/O bound, followed by scheduled and completed tasks.">
+| Today | Focus only |
+| --- | --- |
+| <img src="docs/images/today.png" width="350" alt="Full panel showing Focus, Tasks, and Completed, with a minus button in the header."> | <img src="docs/images/focus-only.png" width="350" alt="The same panel collapsed to two Focus tasks, with a plus button to restore the full list."> |
+
+Drag a task into **Focus** or right-click it and choose **Add to Focus**. Click **⊖** in the Today header to show only those tasks. Click **⊕** to bring back the full list at its previous height. To move a task out of Focus, right-click it and choose **Remove from Focus**.
 
 ## Get started
 
@@ -21,10 +25,8 @@ Click **Connect to Akiflow** and finish signing in through your browser. The app
 
 | Action | How |
 | --- | --- |
-| Focus on a task | Drag it into **Focus**, or right-click and choose **Add to Focus**. You can keep several tasks here. Choose **Remove from Focus** when you switch away. |
-| Show only focused tasks | Click **−** in the Today header to shrink the panel to Focus. Click **+** to restore the full list and its previous height. |
 | Mark an I/O-bound task | Right-click and choose **I/O bound**. The tag appears under the title. Choose it again to remove it. |
-| Leave a note | Click the task title, write where you left off, and press **⌘S** to save to the Akiflow task description. If the note changed in Akiflow while you were writing, you can review both versions before saving. |
+| Leave a note | Click a task card, write where you left off, and press **⌘S** to save to the Akiflow task description. If the note changed in Akiflow while you were writing, you can review both versions before saving. |
 | Reorder tasks | Drag a task onto another task in the same section. Timed tasks initially appear in start-time order, with the time and duration on the right. Date-only tasks follow. |
 | Complete a task | Click the circle beside its title. It moves to **Completed**, where you can still see what you finished today. |
 
