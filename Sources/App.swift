@@ -210,28 +210,27 @@ struct Dashboard: View {
                 .disabled(task.done || model.busy)
                 .accessibilityLabel(task.done ? "Completed" : "Mark \(task.title) as complete")
             }
-            Button { noteTask = task } label: {
-                HStack(spacing: 6) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(task.title).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary)
-                        let tags = QuickTag.allCases.filter(task.has)
-                        if !tags.isEmpty {
-                            Text(tags.map(\.rawValue).joined(separator: " · "))
-                                .font(.caption2).foregroundStyle(Color.accentColor)
-                        }
+            HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(task.title).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary)
+                    let tags = QuickTag.allCases.filter(task.has)
+                    if !tags.isEmpty {
+                        Text(tags.map(\.rawValue).joined(separator: " · "))
+                            .font(.caption2).foregroundStyle(Color.accentColor)
                     }
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if let time = task.schedule {
-                        Text(time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            .fixedSize()
-                    }
-                }.contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+                }
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let time = task.schedule {
+                    Text(time).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+            }.contentShape(Rectangle())
             .help(task.title)
-            .accessibilityLabel("Open notes for \(task.title)")
+            .accessibilityRepresentation {
+                Button("Open notes for \(task.title)") { noteTask = task }
+            }
             if manage {
                 Toggle("Show \(task.title)", isOn: Binding(get: { !model.hidden.contains(task.id) }, set: { model.show(task, $0) }))
                     .toggleStyle(.switch).controlSize(.small).labelsHidden()
