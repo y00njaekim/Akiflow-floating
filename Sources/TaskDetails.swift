@@ -7,7 +7,6 @@ struct TaskTag: Decodable {
 
 enum QuickTag: String, CaseIterable {
     case io = "I/O bound"
-    case ai = "Waiting for AI"
 
     func matches(_ name: String?) -> Bool {
         name?.trimmingCharacters(in: .whitespacesAndNewlines)
