@@ -2,7 +2,7 @@
 
 A floating macOS panel for the tasks you've planned in Akiflow today. Keep the tasks you're working on in **Focus**, tag the ones waiting on AI or I/O, and leave yourself a note before switching context. The panel stays in view across desktops and full-screen apps.
 
-![Floating task panel screenshot placeholder](docs/images/preview-placeholder.svg)
+<img src="docs/images/today.png" width="350" alt="Today panel with two tasks in Focus, tagged Waiting for AI and I/O bound, followed by scheduled and completed tasks.">
 
 ## Get started
 
@@ -26,6 +26,8 @@ Click **Connect to Akiflow** and finish signing in through your browser. The app
 | Leave a note | Click the task title, write where you left off, and press **⌘S** to save to the Akiflow task description. If the note changed in Akiflow while you were writing, you can review both versions before saving. |
 | Reorder tasks | Drag a task onto another task in the same section. Timed tasks initially appear in start-time order, with the time and duration on the right. Date-only tasks follow. |
 | Complete a task | Click the circle beside its title. It moves to **Completed**, where you can still see what you finished today. |
+
+<img src="docs/images/task-notes.png" width="340" alt="Task Notes for Review the empty state, with a reminder to check the narrow window when the review comes back.">
 
 ### Visibility and sync
 
