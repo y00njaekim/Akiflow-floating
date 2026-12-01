@@ -22,6 +22,7 @@ Click **Connect to Akiflow** and finish signing in through your browser. The app
 | Action | How |
 | --- | --- |
 | Focus on a task | Drag it into **Focus**, or right-click and choose **Add to Focus**. You can keep several tasks here. Choose **Remove from Focus** when you switch away. |
+| Show only focused tasks | Click **−** in the Today header to shrink the panel to Focus. Click **+** to restore the full list and its previous height. |
 | Mark an I/O-bound task | Right-click and choose **I/O bound**. The tag appears under the title. Choose it again to remove it. |
 | Leave a note | Click the task title, write where you left off, and press **⌘S** to save to the Akiflow task description. If the note changed in Akiflow while you were writing, you can review both versions before saving. |
 | Reorder tasks | Drag a task onto another task in the same section. Timed tasks initially appear in start-time order, with the time and duration on the right. Date-only tasks follow. |

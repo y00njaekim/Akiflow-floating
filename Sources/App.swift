@@ -188,6 +188,8 @@ private struct PanelMaterial: NSViewRepresentable {
 struct Dashboard: View {
     @ObservedObject var model: Model
     let manage: Bool
+    var resizeForFocus: (CGFloat?) -> Void = { _ in }
+    @State private var focusOnly = false
     @State private var expanded = true
     @State private var contentBounds = CGRect.zero
     @State private var dropTarget: String?
@@ -290,6 +292,18 @@ struct Dashboard: View {
                 Text(manage ? "Task Visibility" : "Today")
                     .font(.headline)
                 Spacer()
+                if !manage && model.api.credential != nil {
+                    Button {
+                        focusOnly.toggle()
+                        resizeForFocus(focusOnly ? contentBounds.height : nil)
+                    } label: {
+                        Image(systemName: focusOnly ? "plus.circle" : "minus.circle")
+                            .frame(width: 20, height: 22)
+                    }
+                    .buttonStyle(.borderless)
+                    .help(focusOnly ? "Show all tasks" : "Show Focus only")
+                    .accessibilityLabel(focusOnly ? "Show all tasks" : "Show Focus only")
+                }
                 if model.busy {
                     ProgressView().controlSize(.small).frame(width: 24, height: 22)
                 } else if model.api.credential != nil {
@@ -322,7 +336,7 @@ struct Dashboard: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.vertical, 4)
                         if focus.isEmpty {
-                            Text("Drop a task here to focus").font(.caption).foregroundStyle(.secondary)
+                            Text(focusOnly ? "No tasks in Focus" : "Drop a task here to focus").font(.caption).foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity).padding(.vertical, 8)
                                 .background(.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
                                 .overlay { if focusDrop { RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor) } }
@@ -333,12 +347,12 @@ struct Dashboard: View {
                                 } isTargeted: { focusDrop = $0 }
                         }
                         ForEach(focus) { row($0) }
-                        if !remaining.isEmpty {
+                        if !focusOnly && !remaining.isEmpty {
                             Text("Tasks").font(.subheadline.weight(.medium)).foregroundStyle(.secondary).padding(.top, 4)
                             ForEach(remaining) { row($0) }
                         }
                         let completed = items.filter(\.done)
-                        if !completed.isEmpty {
+                        if !focusOnly && !completed.isEmpty {
                             DisclosureGroup(isExpanded: $expanded) {
                                 VStack(spacing: 5) {
                                     ForEach(completed) { row($0) }
@@ -349,14 +363,16 @@ struct Dashboard: View {
                             }
                             .padding(.top, 6)
                         }
-                        if model.loaded && items.isEmpty {
+                        if !focusOnly && model.loaded && items.isEmpty {
                             Text("No tasks to show.").foregroundStyle(.secondary)
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     .onGeometryChange(for: CGRect.self) { geometry in
                         geometry.frame(in: .named("taskViewport"))
                     } action: { bounds in
+                        let heightChanged = bounds.height != contentBounds.height
                         contentBounds = bounds
+                        if focusOnly && heightChanged { resizeForFocus(bounds.height) }
                     }
                 }
                 .scrollIndicators(.never)
@@ -390,6 +406,29 @@ struct Dashboard: View {
 }
 
 private final class TaskPanel: NSPanel {
+    private var expandedHeight: CGFloat?
+
+    func resizeForFocus(_ listHeight: CGFloat?) {
+        var next = frame
+        let top = next.maxY
+        if let listHeight {
+            if expandedHeight == nil {
+                expandedHeight = frame.height
+                setFrameAutosaveName("")
+            }
+            // Allow room for the header and panel insets. Longer lists can still scroll.
+            next.size.height = min(expandedHeight ?? frame.height, max(minSize.height, ceil(listHeight) + 60))
+        } else if let expandedHeight {
+            next.size.height = expandedHeight
+            self.expandedHeight = nil
+            setFrameAutosaveName("Today Panel")
+        } else {
+            return
+        }
+        next.origin.y = top - next.height
+        if frame != next { setFrame(next, display: true) }
+    }
+
     func configureWindowControls() {
         titleVisibility = .hidden
         titlebarAppearsTransparent = true
@@ -440,7 +479,9 @@ private final class TaskPanel: NSPanel {
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.minSize = NSSize(width: 230, height: 140)
-        panel.contentView = NSHostingView(rootView: Dashboard(model: model, manage: false))
+        panel.contentView = NSHostingView(rootView: Dashboard(model: model, manage: false, resizeForFocus: { [weak panel] height in
+            panel?.resizeForFocus(height)
+        }))
         panel.configureWindowControls()
         if let visible = NSScreen.main?.visibleFrame {
             panel.setFrameTopLeftPoint(NSPoint(x: visible.maxX - 342, y: visible.maxY - 16))
