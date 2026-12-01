@@ -248,6 +248,7 @@ struct Dashboard: View {
                 .allowsHitTesting(false)
         }
         .contentShape(Rectangle())
+        .onTapGesture { noteTask = task }
         .contextMenu {
             if !task.done {
                 Button(model.focused.contains(task.id) ? "Remove from Focus" : "Add to Focus") {
