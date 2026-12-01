@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="180" viewBox="0 0 720 180" role="img" aria-labelledby="title">
+  <title id="title">Floating task panel screenshot placeholder</title>
+  <rect width="720" height="180" rx="12" fill="#f4f5f7"/>
+  <rect x="12" y="12" width="696" height="156" rx="8" fill="none" stroke="#acb2bb" stroke-dasharray="6 6"/>
+  <text x="360" y="96" text-anchor="middle" font-family="system-ui, sans-serif" font-size="17" fill="#555c66">Floating task panel · screenshot coming soon</text>
+</svg>
