@@ -28,7 +28,7 @@ Click **Connect to Akiflow** and finish signing in through your browser. The app
 | Reorder tasks | Drag a task onto another task in the same section. Timed tasks initially appear in start-time order, with the time and duration on the right. Date-only tasks follow. |
 | Complete a task | Click the circle beside its title. It moves to **Completed**, where you can still see what you finished today. |
 
-<img src="docs/images/task-notes.png" width="540" alt="Task Notes open over the Today panel, with a reminder to check the narrow window when the review comes back.">
+<img src="docs/images/task-notes.png" width="550" alt="An open task note records the layout check and two follow-up steps. The Save button is active.">
 
 ### Visibility and sync
 
